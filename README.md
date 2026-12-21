@@ -516,14 +516,6 @@ There are no automated tests yet. Manual test checklist:
 | Generate a roadmap | Modules are shown and saved | Pass |
 | Razorpay test payment | Signature verified and coins added | Pass |
 
-## Known Limitations
-
-- The coin endpoints under `/api/auth` do not verify payment, so a logged-in user can change their own coin balance directly.
-- The error handler in payment verification refers to an undefined `Payment` model.
-- CORS is fixed to `http://localhost:5173`, and session cookies use `secure: false`.
-- No automated tests.
-- Dockerfiles and CI/CD configuration are not included in this repository.
-
 ## Author
 
 **Sahil Bohara**, Software Engineer, Mumbai
