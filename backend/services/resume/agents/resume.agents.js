@@ -151,31 +151,64 @@ The same rule applies to education and experience.
 Return ONLY the JSON object.
 `;
 
-  const response = await llm.invoke([
-    new SystemMessage(prompt),
-    new HumanMessage(`Resume Text:\n${resumeText}`),
-  ]);
+  const extractContentText = (content) => {
+    if (typeof content === "string") return content;
+    if (Array.isArray(content)) {
+      return content
+        .map((part) =>
+          typeof part === "string"
+            ? part
+            : typeof part?.text === "string"
+              ? part.text
+              : ""
+        )
+        .join("");
+    }
+    return content == null ? "" : String(content);
+  };
 
-  let content = response.content;
+  const parseJsonContent = (content) => {
+    let cleaned = extractContentText(content)
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
 
-  // Convert response to string if required
-  if (typeof content !== "string") {
-    content = String(content);
-  }
+    try {
+      return JSON.parse(cleaned);
+    } catch {
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
 
-  // Remove accidental markdown if LLM returns it
-  content = content
-    .replace(/```json/gi, "")
-    .replace(/```/g, "")
-    .trim();
+      if (start === -1 || end <= start) {
+        throw new Error("AI returned invalid JSON");
+      }
+
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+  };
+
+  const requestAnalysis = (messages) => llm.invoke(messages);
+  let parsedData;
+  let rawContent;
 
   try {
-    const parsedData = JSON.parse(content);
-
-    return JSON.stringify(parsedData);
-  } catch (error) {
-    console.error("Invalid AI JSON Response:", content);
-
-    throw new Error("AI returned invalid JSON");
+    const response = await requestAnalysis([
+      new SystemMessage(prompt),
+      new HumanMessage(`Resume Text:\n${resumeText}`),
+    ]);
+    rawContent = extractContentText(response.content);
+    parsedData = parseJsonContent(rawContent);
+  } catch {
+    const response = await requestAnalysis([
+      new SystemMessage(
+        "Convert the provided response into one valid JSON object. Return only JSON with no markdown or extra text."
+      ),
+      new HumanMessage(
+        `Response to convert:\n${rawContent || "No response was received"}`
+      ),
+    ]);
+    parsedData = parseJsonContent(response.content);
   }
+
+  return JSON.stringify(parsedData);
 };

@@ -7,6 +7,11 @@ import fs from "fs";
 
 export const uploadResume = async (req, res) => {
   const file = req.file;
+  const removeUploadedFile = () => {
+    if (file?.path && fs.existsSync(file.path)) {
+      fs.unlinkSync(file.path);
+    }
+  };
   try {
     if (!file) {
       return res.status(400).json({
@@ -47,7 +52,7 @@ export const uploadResume = async (req, res) => {
 
     await redis.set(`resume:${userId}`, JSON.stringify(resume));
 
-    fs.unlinkSync(file.path);
+    removeUploadedFile();
 
     return res.status(200).json({
       success: true,
@@ -57,9 +62,7 @@ export const uploadResume = async (req, res) => {
   } catch (error) {
     console.log(error);
 
-    if (file) {
-      fs.unlinkSync(file.path);
-    }
+    removeUploadedFile();
     return res.status(500).json({
       success: false,
       message: error.message,

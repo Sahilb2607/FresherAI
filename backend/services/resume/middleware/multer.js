@@ -1,5 +1,7 @@
 import fs from "fs"
 import multer from "multer"
+import path from "path"
+import crypto from "crypto"
 const uploadPath = "./uploads"
 
 if(!fs.existsSync(uploadPath)){
@@ -11,7 +13,8 @@ const storage = multer.diskStorage({
       cb(null , uploadPath)
     },
     filename:(req,file,cb)=>{
-        cb(null , file.originalname)
+        const extension = path.extname(file.originalname).toLowerCase();
+        cb(null, `${crypto.randomUUID()}${extension}`);
     }
 })
 
